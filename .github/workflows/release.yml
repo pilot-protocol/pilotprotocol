@@ -10,13 +10,14 @@ permissions:
   attestations: write      # PILOT-120: actions/attest-build-provenance
 
 # The Go toolchain the release binaries (daemon, pilotctl, updater) are built
-# and tested with. go.mod's go line stays at 1.25.13 so the modules that
-# require this one are not forced to raise theirs; the binaries are built with
-# a supported, patched toolchain instead (Go 1.25 is end of life, and
-# GO-2026-6809 in crypto/x509 is fixed only in 1.26.10 and 1.27.3).
+# and tested with. go.mod's go line is the lowest its requirements allow
+# (1.26.0, which golang.org/x/net v0.60.0 needs), so the modules that require
+# this one raise theirs no further than that; the binaries are built with a
+# supported, patched toolchain instead (GO-2026-6859 in net/http is fixed only
+# in 1.27.4).
 # security.yml's govulncheck scans with the same version: bump both together.
 env:
-  GO_VERSION: "1.27.3"
+  GO_VERSION: "1.27.4"
 
 jobs:
   test:
