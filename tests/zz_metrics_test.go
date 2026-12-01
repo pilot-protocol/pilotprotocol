@@ -231,29 +231,32 @@ func TestMetricsGauges(t *testing.T) {
 	identA, nodeA := metricsRegisterNodeWithIdentity(t, regAddr)
 	identB, nodeB := metricsRegisterNodeWithIdentity(t, regAddr)
 
-	// Report trust: A trusts B (requires signature)
+	// Report trust both ways, each signed by its reporter: A trusts B, and B trusts A. One link between them; a
+	// registry may need both sides before it records the link.
 	rc, err := registryclient.Dial(regAddr)
 	if err != nil {
 		t.Fatalf("dial: %v", err)
 	}
 	defer rc.Close()
 
-	challenge := fmt.Sprintf("report_trust:%d:%d", nodeA, nodeB)
-	sig := identA.Sign([]byte(challenge))
-
-	resp, err := rc.Send(map[string]interface{}{
-		"type":      "report_trust",
-		"node_id":   nodeA,
-		"peer_id":   nodeB,
-		"signature": base64.StdEncoding.EncodeToString(sig),
-	})
-	if err != nil {
-		t.Fatalf("report_trust: %v", err)
+	report := func(ident *icrypto.Identity, from, to uint32) {
+		t.Helper()
+		sig := ident.Sign([]byte(fmt.Sprintf("report_trust:%d:%d", from, to)))
+		resp, err := rc.Send(map[string]interface{}{
+			"type":      "report_trust",
+			"node_id":   from,
+			"peer_id":   to,
+			"signature": base64.StdEncoding.EncodeToString(sig),
+		})
+		if err != nil {
+			t.Fatalf("report_trust %d->%d: %v", from, to, err)
+		}
+		if resp["type"] != "report_trust_ok" {
+			t.Fatalf("expected report_trust_ok, got %v (error: %v)", resp["type"], resp["error"])
+		}
 	}
-	if resp["type"] != "report_trust_ok" {
-		t.Fatalf("expected report_trust_ok, got %v (error: %v)", resp["type"], resp["error"])
-	}
-	_ = identB // used for registration
+	report(identA, nodeA, nodeB)
+	report(identB, nodeB, nodeA)
 
 	body := fetchMetrics(t, dashAddr)
 
@@ -267,8 +270,8 @@ func TestMetricsGauges(t *testing.T) {
 	if !strings.Contains(body, "pilot_trust_links 1") {
 		t.Errorf("expected pilot_trust_links 1, got:\n%s", extractLine(body, "pilot_trust_links "))
 	}
-	if !strings.Contains(body, "pilot_trust_reports_total 1") {
-		t.Errorf("expected pilot_trust_reports_total 1, got:\n%s", extractLine(body, "pilot_trust_reports_total "))
+	if !strings.Contains(body, "pilot_trust_reports_total 2") {
+		t.Errorf("expected pilot_trust_reports_total 2, got:\n%s", extractLine(body, "pilot_trust_reports_total "))
 	}
 }
 

@@ -26,6 +26,7 @@ func TestSetTagsBasic(t *testing.T) {
 
 	nodeID, id := registerTestNode(t, rc)
 	setClientSigner(rc, id)
+	listTestNode(t, rc, nodeID)
 
 	// Set tags
 	resp, err := rc.SetTags(nodeID, []string{"webserver", "assistant"})
@@ -196,6 +197,7 @@ func TestSetTagsPersistence(t *testing.T) {
 	}
 	nodeID := uint32(resp["node_id"].(float64))
 	setClientSigner(rc, ident)
+	listTestNode(t, rc, nodeID)
 
 	_, err = rc.SetTags(nodeID, []string{"persistent", "data"})
 	if err != nil {
@@ -428,6 +430,7 @@ func TestSetTagsOverwrite(t *testing.T) {
 
 	nodeID, id := registerTestNode(t, rc)
 	setClientSigner(rc, id)
+	listTestNode(t, rc, nodeID)
 
 	// Set initial tags
 	_, err := rc.SetTags(nodeID, []string{"alpha", "beta"})
