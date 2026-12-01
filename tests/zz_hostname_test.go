@@ -49,6 +49,16 @@ func registerTestNode(t *testing.T, rc *registryclient.Client) (uint32, *crypto.
 	return uint32(resp["node_id"].(float64)), id
 }
 
+// listTestNode makes a test node public, so an unsigned lookup of it answers its description (hostname, tags).
+// What a registry tells an unsigned lookup about a private node is the registry's to decide, so the tests that read a
+// node's description back from Lookup read it from a public node. rc must be signed as the node.
+func listTestNode(t *testing.T, rc *registryclient.Client, nodeID uint32) {
+	t.Helper()
+	if _, err := rc.SetVisibility(nodeID, true); err != nil {
+		t.Fatalf("set visibility: %v", err)
+	}
+}
+
 func TestHostnameSetAndResolve(t *testing.T) {
 	t.Parallel()
 	rc, _, cleanup := startTestRegistry(t)
@@ -56,6 +66,7 @@ func TestHostnameSetAndResolve(t *testing.T) {
 
 	nodeID, id := registerTestNode(t, rc)
 	setClientSigner(rc, id)
+	listTestNode(t, rc, nodeID)
 
 	// Set hostname
 	resp, err := rc.SetHostname(nodeID, "alice")
@@ -212,6 +223,7 @@ func TestHostnamePersistence(t *testing.T) {
 	}
 	nodeID := uint32(resp["node_id"].(float64))
 	setClientSigner(rc1, id)
+	listTestNode(t, rc1, nodeID)
 
 	_, err = rc1.SetHostname(nodeID, "persistent-alice")
 	if err != nil {
