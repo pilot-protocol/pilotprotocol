@@ -26,8 +26,8 @@ jobs:
         with:
           # Scan with the toolchain the release binaries are built with
           # (GO_VERSION in release.yml), so stdlib findings match what ships.
-          # go.mod's go line stays at 1.25.13 so dependents need not follow.
-          go-version: "1.27.3"
+          # go.mod's go line stays the lowest its requirements allow (1.26.0).
+          go-version: "1.27.4"
       - name: Run govulncheck
         env:
           GOFLAGS: -mod=mod
