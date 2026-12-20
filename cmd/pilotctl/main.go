@@ -2134,7 +2134,9 @@ dispatch:
 	case "peers":
 		cmdPeers(cmdArgs)
 	case "ping":
-		cmdPing(cmdArgs)
+		if code := cmdPing(cmdArgs); code != 0 {
+			os.Exit(code)
+		}
 	case "traceroute":
 		cmdTraceroute(cmdArgs)
 	case "bench":
@@ -6554,7 +6556,7 @@ func cmdPeers(args []string) {
 	fmt.Printf("\n%s\n", sDim("list all: --all · search: --search <query> · json: --json"))
 }
 
-func cmdPing(args []string) {
+func cmdPing(args []string) int {
 	flags, pos := parseFlags(args)
 	if len(pos) < 1 {
 		fatalCode("invalid_argument", "usage: pilotctl ping <address|hostname> [--count <n>] [--timeout <dur>] [--trace]")
@@ -6670,7 +6672,7 @@ func cmdPing(args []string) {
 			} else {
 				fmt.Println("timeout")
 			}
-			return
+			return 0
 		default:
 		}
 
@@ -6849,8 +6851,12 @@ func cmdPing(args []string) {
 		output(out)
 	}
 	if allFailed {
-		os.Exit(1)
+		// Return the exit code so the deferred d.Close() runs: the IPC
+		// connection is closed cleanly before the process exits, instead
+		// of os.Exit skipping it mid-conversation with the daemon.
+		return 1
 	}
+	return 0
 }
 
 func cmdTraceroute(args []string) {
